@@ -35,6 +35,10 @@
 			<artifactId>postgresql</artifactId>
 			<scope>runtime</scope>
 		</dependency>
+		<dependency>
+			<groupId>com.clickhouse</groupId>
+			<artifactId>client-v2</artifactId>
+		</dependency>
 	</dependencies>
 
 </project>

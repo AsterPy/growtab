@@ -37,6 +37,7 @@
 		<commons-collections4.version>4.6.0</commons-collections4.version>
 		<commons-lang3.version>3.22.0</commons-lang3.version>
 		<jjwt.version>0.12.6</jjwt.version>
+		<clickhouse-client.version>0.11.2</clickhouse-client.version>
 	</properties>
 
 	<dependencyManagement>
@@ -108,6 +109,11 @@
 				<groupId>org.apache.commons</groupId>
 				<artifactId>commons-lang3</artifactId>
 				<version>${commons-lang3.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.clickhouse</groupId>
+				<artifactId>client-v2</artifactId>
+				<version>${clickhouse-client.version}</version>
 			</dependency>
 			<dependency>
 				<groupId>io.jsonwebtoken</groupId>
