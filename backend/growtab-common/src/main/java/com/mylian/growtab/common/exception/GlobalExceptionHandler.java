@@ -1,12 +1,14 @@
 package com.mylian.growtab.common.exception;
 
 import com.mylian.growtab.common.dto.ErrorResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.stream.Collectors;
@@ -16,36 +18,36 @@ import java.util.stream.Collectors;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
-    public ResponseEntity<ErrorResponse> handleApiException(ApiException ex) {
-        return build(ex.getErrorCode(), ex.getMessage());
+    public ErrorResponse handleApiException(ApiException ex, HttpServletResponse response) {
+        ErrorCode code = ex.getErrorCode();
+        response.setStatus(code.getStatus().value());
+        return ErrorResponse.of(code.name(), ex.getMessage());
     }
 
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex) {
+    public ErrorResponse handleValidation(MethodArgumentNotValidException ex) {
         String message = ex.getBindingResult().getFieldErrors().stream()
                 .map(this::formatFieldError)
                 .collect(Collectors.joining("; "));
-        return build(ErrorCode.VALIDATION_ERROR, message.isEmpty() ? "Validation failed" : message);
+        return ErrorResponse.of(ErrorCode.VALIDATION_ERROR.name(),
+                message.isEmpty() ? "Validation failed" : message);
     }
 
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex) {
-        return build(ErrorCode.BAD_REQUEST, "Malformed JSON request");
+    public ErrorResponse handleUnreadableBody(HttpMessageNotReadableException ex) {
+        return ErrorResponse.of(ErrorCode.BAD_REQUEST.name(), "Malformed JSON request");
     }
 
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorResponse> handleUnexpected(Exception ex) {
+    public ErrorResponse handleUnexpected(Exception ex) {
         log.error("Unhandled exception", ex);
-        return build(ErrorCode.INTERNAL_SERVER_ERROR, "An unexpected error occurred");
+        return ErrorResponse.of(ErrorCode.INTERNAL_SERVER_ERROR.name(), "An unexpected error occurred");
     }
 
     private String formatFieldError(FieldError error) {
         return error.getField() + ": " + error.getDefaultMessage();
-    }
-
-    private ResponseEntity<ErrorResponse> build(ErrorCode code, String message) {
-        return ResponseEntity
-                .status(code.getStatus())
-                .body(ErrorResponse.of(code.name(), message));
     }
 }
