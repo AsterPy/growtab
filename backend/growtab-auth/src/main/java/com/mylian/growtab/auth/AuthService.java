@@ -4,7 +4,9 @@ import com.mylian.growtab.common.exception.ApiException;
 import com.mylian.growtab.common.exception.ErrorCode;
 import com.mylian.growtab.common.security.JwtService;
 import com.mylian.growtab.common.security.Role;
-import com.mylian.growtab.domain.entity.User;
+import com.mylian.growtab.domain.entity.*;
+import com.mylian.growtab.domain.repository.PlantRepository;
+import com.mylian.growtab.domain.repository.UserPlantRepository;
 import com.mylian.growtab.domain.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -21,11 +23,14 @@ import java.util.Optional;
 public class AuthService {
 
     private static final String DEFAULT_TIMEZONE = "UTC";
+    private static final int STARTER_PLANT_ID = 1;
 
     private final GoogleOAuthClient googleOAuthClient;
     private final UserRepository userRepository;
     private final JwtService jwtService;
     private final AuthMapper authMapper;
+    private final PlantRepository plantRepository;
+    private final UserPlantRepository userPlantRepository;
 
     @Transactional
     public AuthResponse authenticateWithGoogle(GoogleAuthRequest request) {
@@ -72,6 +77,21 @@ public class AuthService {
                 .build();
 
         User savedUser = userRepository.save(newUser);
+        Plant starterPlant = plantRepository.findById(STARTER_PLANT_ID)
+                .orElseThrow(() -> new IllegalStateException("Starter plant not found: id=" + STARTER_PLANT_ID));
+
+        UserPlant starterUserPlant = UserPlant.builder()
+                .user(savedUser)
+                .plant(starterPlant)
+                .status(PlantStatus.GROWING)
+                .currentStage(1)
+                .growthProgress(0)
+                .healthStatus(PlantHealthStatus.HAPPY)
+                .lastActiveAt(now)
+                .plantedAt(now)
+                .build();
+
+        userPlantRepository.save(starterUserPlant);
         String token = jwtService.generateToken(savedUser.getId(), savedUser.getRole());
 
         return new AuthResponse(token, true, authMapper.toUserDto(savedUser));

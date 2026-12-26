@@ -3,7 +3,12 @@ package com.mylian.growtab.auth;
 import com.clickhouse.client.api.Client;
 import com.mylian.growtab.common.exception.ApiException;
 import com.mylian.growtab.common.exception.ErrorCode;
+import com.mylian.growtab.domain.entity.Plant;
+import com.mylian.growtab.domain.entity.PlantHealthStatus;
 import com.mylian.growtab.domain.entity.User;
+import com.mylian.growtab.domain.entity.UserPlant;
+import com.mylian.growtab.domain.repository.PlantRepository;
+import com.mylian.growtab.domain.repository.UserPlantRepository;
 import com.mylian.growtab.domain.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,6 +18,10 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -30,6 +39,12 @@ class AuthControllerTest {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private PlantRepository plantRepository;
+
+    @Autowired
+    private UserPlantRepository userPlantRepository;
+
     @MockitoBean
     private Client clickHouseClient;
 
@@ -38,7 +53,17 @@ class AuthControllerTest {
 
     @BeforeEach
     void setUp() {
+        userPlantRepository.deleteAll();
         userRepository.deleteAll();
+
+        if (plantRepository.findById(1).isEmpty()) {
+            plantRepository.save(Plant.builder()
+                    .name("Sunflower")
+                    .growthDifficulty(BigDecimal.ONE)
+                    .maxStages(4)
+                    .createdAt(Instant.now())
+                    .build());
+        }
     }
 
     @Test
@@ -69,6 +94,11 @@ class AuthControllerTest {
         User saved = userRepository.findByGoogleId("google-123").orElseThrow();
         assertThat(saved.getActiveDeviceId()).isEqualTo("ext-1");
         assertThat(saved.getConsentAcceptedAt()).isNotNull();
+        List<UserPlant> plants = userPlantRepository.findByUserId(saved.getId());
+        assertThat(plants).hasSize(1);
+        assertThat(plants.getFirst().getCurrentStage()).isEqualTo(1);
+        assertThat(plants.getFirst().getHealthStatus()).isEqualTo(PlantHealthStatus.HAPPY);
+        assertThat(plants.getFirst().getLastActiveAt()).isEqualTo(saved.getCreatedAt());
     }
 
     @Test
@@ -140,6 +170,7 @@ class AuthControllerTest {
 
         User user = userRepository.findByGoogleId("google-123").orElseThrow();
         assertThat(user.getActiveDeviceId()).isEqualTo("ext-1");
+        assertThat(userPlantRepository.findByUserId(user.getId())).hasSize(1);
     }
 
     @Test
