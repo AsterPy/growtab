@@ -3,6 +3,7 @@ package com.mylian.growtab.auth;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.mylian.growtab.common.exception.ApiException;
 import com.mylian.growtab.common.exception.ErrorCode;
+import io.micrometer.common.util.StringUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -25,19 +26,21 @@ public class GoogleOAuthClient {
         this.restClient = RestClient.create();
     }
 
-    public GoogleUserInfo exchangeCodeForUserInfo(String code) {
-        String googleAccessToken = exchangeCodeForToken(code);
+    public GoogleUserInfo exchangeCodeForUserInfo(String code, String codeVerifier) {
+        String googleAccessToken = exchangeCodeForToken(code, codeVerifier);
         return fetchUserInfo(googleAccessToken);
     }
 
-    private String exchangeCodeForToken(String code) {
+    private String exchangeCodeForToken(String code, String codeVerifier) {
         MultiValueMap<String, String> formData = new LinkedMultiValueMap<>();
         formData.add("code", code);
         formData.add("client_id", properties.clientId());
         formData.add("client_secret", properties.clientSecret());
         formData.add("redirect_uri", properties.redirectUri());
         formData.add("grant_type", "authorization_code");
-
+        if (StringUtils.isNotBlank(codeVerifier)) {
+            formData.add("code_verifier", codeVerifier);
+        }
         try {
             GoogleTokenResponse response = restClient.post()
                     .uri(TOKEN_URL)

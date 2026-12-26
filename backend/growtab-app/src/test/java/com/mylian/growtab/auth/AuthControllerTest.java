@@ -43,7 +43,7 @@ class AuthControllerTest {
 
     @Test
     void registerNewUserReturnsTokenAndCreatesAccount() throws Exception {
-        when(googleOAuthClient.exchangeCodeForUserInfo("valid-code"))
+        when(googleOAuthClient.exchangeCodeForUserInfo("valid-code", "pkce-verifier-123"))
                 .thenReturn(new GoogleUserInfo("google-123", "sasha@gmail.com", "Sasha"));
 
         mockMvc.perform(post("/api/v1/auth/google")
@@ -51,6 +51,7 @@ class AuthControllerTest {
                         .content("""
                                 {
                                   "code": "valid-code",
+                                  "code_verifier": "pkce-verifier-123",
                                   "device_id": "ext-1",
                                   "timezone": "Europe/Kyiv",
                                   "consent": true
@@ -72,7 +73,7 @@ class AuthControllerTest {
 
     @Test
     void registerNewUserWithoutConsentReturns400() throws Exception {
-        when(googleOAuthClient.exchangeCodeForUserInfo("valid-code"))
+        when(googleOAuthClient.exchangeCodeForUserInfo("valid-code", null))
                 .thenReturn(new GoogleUserInfo("google-123", "sasha@gmail.com", "Sasha"));
 
         mockMvc.perform(post("/api/v1/auth/google")
@@ -89,7 +90,7 @@ class AuthControllerTest {
 
     @Test
     void registerNewUserWithInvalidTimezoneReturns400() throws Exception {
-        when(googleOAuthClient.exchangeCodeForUserInfo("valid-code"))
+        when(googleOAuthClient.exchangeCodeForUserInfo("valid-code", null))
                 .thenReturn(new GoogleUserInfo("google-123", "sasha@gmail.com", "Sasha"));
 
         mockMvc.perform(post("/api/v1/auth/google")
@@ -107,9 +108,9 @@ class AuthControllerTest {
 
     @Test
     void existingUserSignInFromWebKeepsActiveDeviceId() throws Exception {
-        when(googleOAuthClient.exchangeCodeForUserInfo("code-1"))
+        when(googleOAuthClient.exchangeCodeForUserInfo("code-1", null))
                 .thenReturn(new GoogleUserInfo("google-123", "sasha@gmail.com", "Sasha"));
-        when(googleOAuthClient.exchangeCodeForUserInfo("code-2"))
+        when(googleOAuthClient.exchangeCodeForUserInfo("code-2", null))
                 .thenReturn(new GoogleUserInfo("google-123", "sasha@gmail.com", "Sasha"));
 
         // First sign-in from Chrome extension sets active_device_id
@@ -143,7 +144,7 @@ class AuthControllerTest {
 
     @Test
     void invalidGoogleCodeReturns401() throws Exception {
-        when(googleOAuthClient.exchangeCodeForUserInfo("bad-code"))
+        when(googleOAuthClient.exchangeCodeForUserInfo("bad-code", null))
                 .thenThrow(new ApiException(ErrorCode.INVALID_GOOGLE_CODE, "Invalid Google authorization code"));
 
         mockMvc.perform(post("/api/v1/auth/google")

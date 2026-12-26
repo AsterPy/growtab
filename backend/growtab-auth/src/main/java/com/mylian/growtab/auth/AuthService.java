@@ -29,7 +29,10 @@ public class AuthService {
 
     @Transactional
     public AuthResponse authenticateWithGoogle(GoogleAuthRequest request) {
-        GoogleUserInfo googleUser = googleOAuthClient.exchangeCodeForUserInfo(request.code());
+        GoogleUserInfo googleUser = googleOAuthClient.exchangeCodeForUserInfo(
+                request.code(),
+                request.codeVerifier()
+        );
         Optional<User> existingUser = userRepository.findByGoogleId(googleUser.googleId());
 
         if (existingUser.isPresent()) {

@@ -10,6 +10,9 @@ public record GoogleAuthRequest(
         @JsonProperty("device_id")
         String deviceId,
 
+        @JsonProperty("code_verifier")
+        String codeVerifier,
+
         String timezone,
 
         Boolean consent
