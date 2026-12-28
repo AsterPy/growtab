@@ -202,4 +202,16 @@ class AuthControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
     }
+
+    @Test
+    void devEndpointIsUnavailableOutsideDevProfile() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/dev")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "dev@growtab.local"
+                                }
+                                """))
+                .andExpect(status().is5xxServerError());
+    }
 }
