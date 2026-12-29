@@ -25,4 +25,7 @@ jobs:
 
       - name: Build and test backend
         working-directory: backend
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          JWT_OTHER_SECRET: ${{ secrets.JWT_OTHER_SECRET }}
         run: ./mvnw -B clean verify
