@@ -59,18 +59,7 @@ public class AuthService {
         String timezone = resolveTimezone(request.timezone());
         Instant now = Instant.now();
 
-        User newUser = User.builder()
-                .email(googleUser.email())
-                .googleId(googleUser.googleId())
-                .nickname(googleUser.name())
-                .solarPoints(0)
-                .role(Role.USER)
-                .timezone(timezone)
-                .consentAcceptedAt(now)
-                .activeDeviceId(StringUtils.trimToNull(request.deviceId()))
-                .createdAt(now)
-                .build();
-
+        User newUser = authMapper.toEntity(googleUser, timezone, request.deviceId(), now);
         User savedUser = userRepository.save(newUser);
         String token = jwtService.generateToken(savedUser.getId(), savedUser.getRole());
 
