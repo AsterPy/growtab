@@ -4,7 +4,11 @@ import com.mylian.growtab.common.security.AuthenticatedUser;
 import com.mylian.growtab.common.security.JwtProperties;
 import com.mylian.growtab.common.security.JwtService;
 import com.mylian.growtab.common.security.Role;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.time.Duration;
 import java.util.Optional;
@@ -12,16 +16,23 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@SpringJUnitConfig(initializers = ConfigDataApplicationContextInitializer.class)
 class JwtServiceTest {
 
-    private static final String TEST_SECRET =
-            "dGVzdC1qd3Qtc2VjcmV0LWtleS1mb3ItZ3Jvd3RhYi10ZXN0cy0yNTZiaXQ=";
-    private static final String OTHER_SECRET =
-            "b3RoZXItand0LXNlY3JldC1rZXktZm9yLWdyb3d0YWItdGVzdHMtMjU2Yml0";
+    @Value("${jwt.secret}")
+    private String testSecret;
 
-    private final JwtService jwtService = new JwtService(
-            new JwtProperties(TEST_SECRET, Duration.ofDays(30))
-    );
+    @Value("${jwt.other-secret}")
+    private String otherSecret;
+
+    private JwtService jwtService;
+
+    @BeforeEach
+    void setUp() {
+        jwtService = new JwtService(
+                new JwtProperties(testSecret, Duration.ofDays(30))
+        );
+    }
 
     @Test
     void generateAndParseValidToken() {
@@ -46,7 +57,7 @@ class JwtServiceTest {
     @Test
     void parseExpiredTokenReturnsEmpty() {
         JwtService expiredJwtService = new JwtService(
-                new JwtProperties(TEST_SECRET, Duration.ofSeconds(-10))
+                new JwtProperties(testSecret, Duration.ofSeconds(-10))
         );
         String expiredToken = expiredJwtService.generateToken(UUID.randomUUID(), Role.USER);
 
@@ -56,7 +67,7 @@ class JwtServiceTest {
     @Test
     void parseInvalidOrWrongSignatureTokenReturnsEmpty() {
         JwtService otherKeyService = new JwtService(
-                new JwtProperties(OTHER_SECRET, Duration.ofDays(30))
+                new JwtProperties(otherSecret, Duration.ofDays(30))
         );
         String foreignToken = otherKeyService.generateToken(UUID.randomUUID(), Role.ADMIN);
 
